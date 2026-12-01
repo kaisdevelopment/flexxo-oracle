@@ -1,10 +1,10 @@
 # Curso Prático de Oracle PL/SQL Corporativo
 
-Este repositório contém o material de apoio, planos de aula, fluxos de integração e exercícios para o treinamento prático focado em desenvolvimento Oracle PL/SQL. O objetivo é capacitar profissionais de TI para atuar em cenários reais de mercado (integrações, validações de negócio, tunning e automação de rotinas).
+Este repositório contém o material de apoio, planos de aula, fluxos de integração, exercícios e o guia bônus de boas práticas para o treinamento prático focado em desenvolvimento Oracle PL/SQL. O objetivo é capacitar profissionais de TI para atuar em cenários reais de mercado (integrações, validações de negócio, tuning e automação de rotinas).
 
 ## 📌 Estrutura e Controle de Carga Horária
 - **Carga Horária Total Contratada:** 28 horas
-- **Formato Atual:** Encontros práticos de 3 horas *(Aula inaugural de 4 horas)*
+- **Formato:** Encontros práticos de 3 horas *(Aula inaugural de 4 horas)*
 - **Público-alvo:** Profissionais de TI com conhecimento prévio em lógica de programação e SQL básico.
 - **Metodologia:** Foco 100% em aplicação prática, usando analogias de fácil compreensão e resolução de problemas corporativos (cenário indústria moveleira).
 
@@ -19,12 +19,15 @@ Este repositório contém o material de apoio, planos de aula, fluxos de integra
 | **Aula 6** | Gravação em Lote (`FORALL` + `SAVE EXCEPTIONS`), `COMPOUND TRIGGER`, JSON Nativo (`JSON_OBJECT`) e Integração de Alertas com n8n | 3h | ✅ Concluída |
 | **Aula 7** | Integração Corporativa: `JSON_TABLE` (`NESTED PATH`), Upsert com `MERGE INTO`, `SYS_REFCURSOR` e Formulário Web n8n ➔ Oracle | 3h | ✅ Concluída |
 | **Aula 8** | SQL Tuning (`EXPLAIN PLAN`, Índices e Function-Based Index), Gerador de Massa (`CONNECT BY LEVEL`), Window Functions (`DENSE_RANK`, `LAG`, `OVER`) e Cirurgia de Erros (`BACKTRACE` + `SAVEPOINT`) | 3h | ✅ Concluída |
-| **Aula 9** | **Projeto Prático Final:** Mini-ERP Moveleiro Consolidado (Arquitetura Completa) | 3h | 🔜 Próxima Aula |
-| **Total Realizado** | **25 horas concluídas** *(Restam 3 horas para atingir o teto de 28h)* | **25h / 28h** | 🔄 Em andamento |
+| **Aula 9** | **Projeto Prático Final:** Mini-ERP Moveleiro Consolidado (Arquitetura Completa + Tuning + n8n) | 3h | ✅ Concluída |
+| **Total Realizado** | **28 horas concluídas** *(100% da carga horária contratada)* | **28h / 28h** | 🏆 Concluído |
+
+## 🎁 Bônus do Repositório (Material de Consulta Rápida)
+- **[Guia Sênior de Boas Práticas e Matriz de Estratégias Oracle PL/SQL](/bonus/guia_boas_praticas_oracle.md):** Manual de decisão técnica reunindo tudo o que foi aprendido no curso — onde usar cada recurso, armadilhas de performance, convenções de nomenclatura e checklist de *Code Review*.
 
 ## 🛠️ Setup do Ambiente
 1. **[FreeSQL](https://freesql.com/):** Ambiente web limpo para execução rápida.
-2. **Docker / WSL (Oracle 23c Free):** Padrão corporativo.
+2. **Docker / WSL (Oracle 23c/26ai Free):** Padrão corporativo.
    ```bash
    docker run -d --name oracle-db -p 1521:1521 -e ORACLE_PASSWORD=SuaSenha gvenzl/oracle-free
    ```
@@ -47,3 +50,7 @@ Este repositório contém o material de apoio, planos de aula, fluxos de integra
   - `/aulas/aula7.md` | `/aulas/aula7_workflow_n8n.json` | `/exercicios/aula7_exercicios.md`
 - **Aula 8:** SQL Tuning (`EXPLAIN PLAN` e Índices), Funções Analíticas (Window Functions) e Cirurgia de Erros (`BACKTRACE` + `SAVEPOINT`)
   - `/aulas/aula8.md` | `/exercicios/aula8_exercicios.md`
+- **Aula 9:** Projeto Prático Final — Mini-ERP Moveleiro Consolidado
+  - `/aulas/aula9_projeto_final.md`
+- **🎁 Bônus:** Guia de Boas Práticas e Matriz de Decisão Técnica
+  - `/bonus/guia_boas_praticas_oracle.md`
