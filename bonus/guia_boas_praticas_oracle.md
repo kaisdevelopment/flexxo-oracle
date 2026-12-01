@@ -117,3 +117,65 @@ Sempre que precisar processar dados no Oracle, suba a escada **de cima para baix
 - [ ] Existe algum `SELECT *` ou função na coluna dentro do `WHERE` matando um índice?
 - [ ] O `EXPLAIN PLAN` das queries principais foi conferido?
 - [ ] Todo `SYS_REFCURSOR` aberto tem um `CLOSE` garantido no consumidor?
+
+---
+
+## 8. Dúvidas Reais de Produção (Pontos de Atenção do Dia a Dia)
+
+### 8.1. ANSI `JOIN` vs. Sintaxe Legada Oracle (`FROM a, b` e `(+)`)
+É comum encontrar código legado em ERPs Oracle usando tabelas separadas por vírgula no `FROM` e o operador `(+)` no `WHERE`. **Sempre prefira o padrão ANSI SQL em códigos novos:**
+
+| Aspecto | ❌ Sintaxe Legada Oracle | ✅ Padrão ANSI SQL (Recomendado) |
+| :--- | :--- | :--- |
+| **Inner Join** | `FROM produtos p, linhas_moveis l WHERE p.id_linha = l.id` | `FROM produtos p INNER JOIN linhas_moveis l ON l.id = p.id_linha` *(ou apenas `JOIN`)* |
+| **Left Join** | `FROM produtos p, linhas_moveis l WHERE p.id_linha = l.id(+)` | `FROM produtos p LEFT JOIN linhas_moveis l ON l.id = p.id_linha` |
+| **Legibilidade** | Mistura regras de junção com filtros de negócio no `WHERE`. | Separa claramente **como as tabelas se ligam (`ON`)** de **o que está sendo filtrado (`WHERE`)**. |
+| **Segurança** | Esquecer uma condição no `WHERE` gera produto cartesiano (`CROSS JOIN`) silencioso. | O banco exige a cláusula `ON` obrigatoriamente. |
+| **Recursos e Portabilidade** | Não suporta `FULL OUTER JOIN` direto e é exclusivo do Oracle. | Suporta `FULL OUTER JOIN` e roda em Oracle, PostgreSQL, SQL Server e MySQL. |
+
+> **Atenção:** No Oracle, `JOIN` sozinho sempre equivale a **`INNER JOIN`** (exige correspondência nos dois lados). Para trazer registros mesmo sem par na tabela da direita, use explicitamente **`LEFT JOIN`**.
+
+---
+
+### 8.2. Operadores PL/SQL que Mais Confundem na Leitura
+| Símbolo | Nome | Função Prática | Exemplo |
+| :---: | :--- | :--- | :--- |
+| `:=` | **Atribuição** | Guarda um valor dentro de uma variável (não confunda com `=`, que compara valores). | `v_estoque_raiz := 0;` |
+| `=>` | **Notação Nominal (*Named Notation*)** | Vincula explicitamente o nome do parâmetro ao valor passado na chamada da Procedure/Function. Evita bugs de ordem invertida quando há muitos parâmetros. | `prc_listar_pcp_critico(p_limite_estoque => 8, p_cursor => v_cur);` |
+| `\|\|` | **Concatenação** | Junta textos e variáveis em uma única string. | `'PED-' \|\| LPAD(LEVEL, 6, '0')` |
+
+---
+
+### 8.3. Trigger de Linha (`FOR EACH ROW`) vs. Trigger de Comando (*Statement-Level*)
+- **Com `FOR EACH ROW` (Row-Level):** Dispara uma vez para **cada registro afetado** pelo comando DML. Permite ler `:OLD` e `:NEW` (lembrando: no `INSERT` só existe `:NEW`; no `DELETE` só existe `:OLD`; no `UPDATE` existem ambos).
+- **Sem `FOR EACH ROW` (Statement-Level):** O Oracle **permite** omitir a cláusula. Nesse caso, a Trigger dispara **apenas 1 vez por comando** (mesmo que o `UPDATE` altere 5.000 linhas) e **não tem acesso a `:OLD` nem `:NEW`**. Muito útil para travas globais (ex: bloquear alterações em tabela financeira fora do horário comercial).
+
+---
+
+### 8.4. `SAVEPOINT` vs. `FORALL ... SAVE EXCEPTIONS` (Não Confunda os Dois!)
+- **Quando usar `SAVEPOINT` + `ROLLBACK TO`:** Quando uma etapa inteira precisa ser **tudo ou nada**, mas você quer preservar o que já foi gravado antes do checkpoint.
+  - *Exemplo (Pedido 9002):* Se 1 item do pedido não tem estoque, o `ROLLBACK TO sp_antes_itens` desfaz **todos os itens** daquele pedido (não fatura pedido pela metade), mas mantém o cabeçalho salvo com status `BLOQUEADO_ESTOQUE` e registra o erro no log autônomo.
+  - *Lembrete:* O `ROLLBACK TO` nunca é automático; você precisa apontar explicitamente o nome do `SAVEPOINT` dentro do bloco `EXCEPTION`.
+- **Quando usar `FORALL ... SAVE EXCEPTIONS`:** Quando você quer **processamento parcial** em lote — cada linha que passar é confirmada no `COMMIT` e apenas as linhas com erro ficam isoladas em `SQL%BULK_EXCEPTIONS`.
+
+---
+
+### 8.5. `CLOB`, Limite de `VARCHAR2` e Fuso Horário em Integrações JSON
+1. **Tamanho de `CLOB` e estouro de `VARCHAR2`:** O `CLOB` armazena textos gigantes dinamicamente (alocando espaço conforme o dado cresce). Porém, ao extrair dados de um JSON/CLOB para uma variável ou coluna `VARCHAR2(N)`, o Oracle **não corta o texto automaticamente** — ele dispara erro (`ORA-06502` no PL/SQL ou `ORA-12899` em tabela). Para evitar falhas por texto longo:
+   - Use `SUBSTR(p_texto, 1, 500)` no `INSERT` de logs; ou
+   - Use a diretiva `TRUNCATE` direto no `JSON_VALUE`:
+     ```sql
+     JSON_VALUE(p_json, '$.cliente' RETURNING VARCHAR2(100) TRUNCATE)
+     ```
+2. **Fuso Horário em Bancos Cloud/Containers (UTC vs. Brasília):** Servidores em nuvem (como o FreeSQL) costumam operar em **UTC (00:00)**, 3 horas à frente do horário de Brasília. Ao montar payloads JSON para webhooks (n8n) ou e-mails, converta explicitamente quando precisar do horário local:
+   ```sql
+   TO_CHAR(SYSTIMESTAMP AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI:SS')
+   ```
+3. **Window Functions na Curva ABC:** Combinar `SUM(...) OVER (PARTITION BY ...)` com `SUM(...) OVER ()` (como feito no Painel Analítico da Aula 9) é a base em SQL puro para montar relatórios de **Curva ABC** (representatividade de faturamento ou capital parado por produto/linha).
+
+---
+
+## 9. Dica Extra: Como Usar Este Repositório com IA no Dia a Dia
+Para consultar estas boas práticas e gerar scripts modernos no seu trabalho com ajuda de IA (ChatGPT, Gemini ou Copilot), forneça os arquivos `/bonus/guia_boas_praticas_oracle.md` e `/aulas/aula9_projeto_final.md` como referência e use um prompt direto:
+
+> *"Use o guia de boas práticas Oracle PL/SQL deste repositório como padrão obrigatório. Sempre escreva consultas com JOIN padrão ANSI (nunca use `(+)`), prefira SQL puro ou `MERGE INTO` / `BULK COLLECT` + `FORALL` em vez de loops desnecessários, use `%TYPE`, notação nominal (`=>`) nas chamadas e proponha logs autônomos com `FORMAT_ERROR_BACKTRACE` para tratamento de exceções. Agora me ajude a resolver o seguinte cenário: [descreva seu problema]."*
